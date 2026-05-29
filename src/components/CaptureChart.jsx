@@ -55,27 +55,27 @@ export default function CaptureChart({ swaps }) {
            onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs>
           <linearGradient id="capArea" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#28d9b0" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="#28d9b0" stopOpacity="0.02" />
+            <stop offset="0%" stopColor="#63f2be" stopOpacity="0.30" />
+            <stop offset="100%" stopColor="#63f2be" stopOpacity="0.02" />
           </linearGradient>
         </defs>
         {gridYs.map((v, i) => (
           <g key={i}>
-            <line x1={padL} x2={W - padR} y1={Y(v)} y2={Y(v)} stroke="#242a36" strokeWidth="1" />
-            <text x={padL + 2} y={Y(v) - 4} fill="#687184" fontSize="11">{usd(v)}</text>
+            <line x1={padL} x2={W - padR} y1={Y(v)} y2={Y(v)} stroke="rgba(255,255,255,.08)" strokeWidth="1" />
+            <text x={padL + 2} y={Y(v) - 4} fill="#a0aec0" fontSize="11">{usd(v)}</text>
           </g>
         ))}
         <path d={area} fill="url(#capArea)" />
-        <path d={line} fill="none" stroke="#28d9b0" strokeWidth="2.2" strokeLinejoin="round" />
+        <path d={line} fill="none" stroke="#63f2be" strokeWidth="2.2" strokeLinejoin="round" />
         {hp && (
           <g>
-            <line x1={X(hp.t)} x2={X(hp.t)} y1={padT} y2={H - padB} stroke="#3a4150" strokeWidth="1" strokeDasharray="3 3" />
-            <circle cx={X(hp.t)} cy={Y(hp.cum)} r="4" fill="#28d9b0" stroke="#0c0e13" strokeWidth="2" />
+            <line x1={X(hp.t)} x2={X(hp.t)} y1={padT} y2={H - padB} stroke="rgba(255,255,255,.16)" strokeWidth="1" strokeDasharray="3 3" />
+            <circle cx={X(hp.t)} cy={Y(hp.cum)} r="4" fill="#63f2be" stroke="#383e47" strokeWidth="2" />
           </g>
         )}
       </svg>
-      <div style={{ height: 18, fontSize: 12, color: 'var(--text-2)', textAlign: 'center' }}>
-        {hp ? <><b style={{ color: 'var(--teal)' }}>{usd(hp.cum)}</b> cumulative · {when(hp.label)}</>
+      <div style={{ height: 18, fontSize: 12, color: 'var(--muted2)', textAlign: 'center', paddingBottom: 4 }}>
+        {hp ? <><b style={{ color: 'var(--pos)' }}>{usd(hp.cum)}</b> cumulative · {when(hp.label)}</>
             : <>Cumulative captured value over time · hover to inspect</>}
       </div>
     </div>

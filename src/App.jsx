@@ -43,7 +43,21 @@ export default function App() {
     }
   }, [])
 
-  useEffect(() => { if (hasKey) load(false) }, [hasKey, load])
+  // Dev-only design QA: `#demo` loads bundled public sample rows (no key, no
+  // network). Compiled out of production builds (import.meta.env.DEV is false).
+  useEffect(() => {
+    const demo = import.meta.env.DEV && typeof location !== 'undefined' && location.hash === '#demo'
+    if (demo) {
+      import('./lib/sampleRows.js').then(({ SAMPLE_ROWS }) => {
+        const normalized = normalizeRows(SAMPLE_ROWS)
+        setSwaps(normalized)
+        setStatus('ready')
+        resolvePoolNames([...new Set(normalized.map((s) => s.pool))]).then(setNames).catch(() => {})
+      })
+      return
+    }
+    if (hasKey) load(false)
+  }, [hasKey, load])
 
   // Attach resolved labels.
   const labeledSwaps = useMemo(
@@ -74,28 +88,28 @@ export default function App() {
   const statusText = { loading: 'Loading cached results…', executing: 'Running query…', polling: 'Waiting for Dune…' }[status]
 
   return (
-    <div className="wrap">
-      <div className="topbar">
-        <div className="brand">
-          <div className="logo">⚡</div>
-          <div>
-            <h1>LVR Capture · Balancer Arb Bot</h1>
-            <div className="sub">
-              Fee-reduction arb bot{' '}
-              <a href={EXPLORER_ADDR(BOT_ADDRESS)} target="_blank" rel="noreferrer">{shortAddr(BOT_ADDRESS)}</a>
-              {' '}on Base · capture attributed per pool
-            </div>
-          </div>
+    <div className="wrap fadein">
+      <header>
+        <div className="title">
+          <h1>LVR Capture · <span>Balancer Arb Bot</span></h1>
+          <p>
+            Arbitrage value the fee-reduction bot{' '}
+            <a href={EXPLORER_ADDR(BOT_ADDRESS)} target="_blank" rel="noreferrer">{shortAddr(BOT_ADDRESS)}</a>
+            {' '}captures on Base, attributed per Balancer v3 pool — recycled to LPs as incentives.
+          </p>
         </div>
         <div className="toolbar">
-          {hasKey && <button className="btn" onClick={exportCsv} disabled={!swaps.length}>Export CSV</button>}
+          {!!swaps.length && (
+            <span className="pill"><span className="dot" /> {executedAt ? relative(executedAt) : 'live'}</span>
+          )}
+          {hasKey && <button className="btn ghost" onClick={exportCsv} disabled={!swaps.length}>Export CSV</button>}
           {hasKey && (
-            <button className="btn primary" onClick={() => load(true)} disabled={busy}>
+            <button className="btn" onClick={() => load(true)} disabled={busy}>
               {busy ? <><span className="spinner" /> {statusText}</> : 'Refresh data'}
             </button>
           )}
         </div>
-      </div>
+      </header>
 
       <ApiKeyPanel onSaved={() => setHasKey(true)} />
 
@@ -112,41 +126,32 @@ export default function App() {
 
       {!!swaps.length && (
         <>
-          <StatCards totals={totals} />
+          <StatCards totals={totals} lastActive={pools[0]?.lastActive || labeledSwaps[0]?.time} />
 
-          <div className="section">
-            <div className="section-head">
-              <h2>Cumulative capture</h2>
-              <div className="meta">{executedAt ? `Data as of ${when(executedAt)} (${relative(executedAt)})` : ''}</div>
+          <div className="section card pad">
+            <div className="ph flush">Cumulative capture
+              <span className="right">{executedAt ? `as of ${when(executedAt)}` : ''}</span>
             </div>
-            <div className="card pad"><CaptureChart swaps={labeledSwaps} /></div>
+            <CaptureChart swaps={labeledSwaps} />
           </div>
 
           <div className="section">
-            <div className="section-head">
-              <h2>Capture by pool</h2>
-              <div className="meta">{pools.length} pool{pools.length === 1 ? '' : 's'}</div>
-            </div>
             <PoolBreakdown pools={pools} totalUsd={totals.capturedUsd} />
           </div>
 
           <div className="section">
-            <div className="section-head">
-              <h2>Recent arb swaps</h2>
-              <div className="meta">{totals.swaps} total</div>
-            </div>
             <SwapsTable swaps={labeledSwaps} />
           </div>
         </>
       )}
 
-      <div className="footer">
+      <footer>
         <div>
           Capture = net token inflow to the bot's executor per atomic arb · USD valued at trade time ·{' '}
           <a href={`https://dune.com/queries/${DUNE_QUERY_ID}`} target="_blank" rel="noreferrer">Dune query #{DUNE_QUERY_ID}</a>
         </div>
-        <div>Reduced-fee swaps shown in <span style={{ color: 'var(--teal)' }}>teal</span></div>
-      </div>
+        <div>Reduced-fee swaps shown in <span className="pos">green</span></div>
+      </footer>
     </div>
   )
 }
